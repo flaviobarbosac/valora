@@ -4,6 +4,7 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import { AppDialogProvider } from "./components/AppDialogs";
 import ErrorBoundary from "./components/ErrorBoundary";
+import IntroSplash from "./components/IntroSplash";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import Invite from "./pages/Invite";
@@ -29,6 +30,7 @@ function App() {
         <TooltipProvider>
           <AppDialogProvider>
             <Toaster />
+            <IntroSplash />
             <Router />
           </AppDialogProvider>
         </TooltipProvider>

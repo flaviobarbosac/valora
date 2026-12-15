@@ -397,5 +397,7 @@ export type Customer = typeof customers.$inferSelect;
 export const userSettings = pgTable("user_settings", {
   ownerOpenId: varchar("owner_open_id", { length: 64 }).primaryKey(),
   prefs: text("prefs"),
+  /** JSON Appearance (shared/appearance.ts): layout, wallpaper and intro, for everyone, company members included. */
+  appearance: text("appearance"),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
 });

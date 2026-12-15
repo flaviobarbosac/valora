@@ -2,6 +2,7 @@ import AccountMenu from "@/components/AccountMenu";
 import AgencyPanel from "@/components/AgencyPanel";
 import BugReportDialog from "@/components/BugReportDialog";
 import BugReportsPanel from "@/components/BugReportsPanel";
+import AppearanceSettings from "@/components/AppearanceSettings";
 import CustomizePanel, { PersonalCustomizePanel } from "@/components/CustomizePanel";
 import PromotionsPanel from "@/components/PromotionsPanel";
 import type { AppNotification } from "@/components/ReminderBell";
@@ -26,6 +27,7 @@ import { trpc } from "@/lib/trpc";
 import { applyBrandColors, roleLabel, setBrandLabels } from "@/lib/branding";
 import { OUTCOMES, addDaysISO, needsCallReminder, outcomeOf, type Outcome } from "@/lib/followups";
 import { stopViewAs } from "@/lib/viewAs";
+import { applyAppearance, cacheAppearance, cacheIntroLogo } from "@/lib/appearance";
 import {
   WorkspaceProvider, agree, cardFields, isCallbackReason, newWord, reasonLabel, setWorkspaceTerms, stageName, stageOf, term,
   type Product,
@@ -48,9 +50,9 @@ type CompanyRoleOrNone = "admin" | "manager" | "leader" | "member" | null;
 /** Each position sees only what it needs. Super administrators also get Usuários and Relatos de erro. */
 const VIEWS_BY_ROLE: Record<"admin" | "manager" | "leader" | "member" | "independent", View[]> = {
   admin: ["agencies", "promotions", "team", "customize"],
-  manager: ["agencies", "pipeline", "promotions", "clients", "customers", "agenda", "overview"],
-  leader: ["overview", "pipeline", "agencies", "promotions", "clients", "customers", "agenda"],
-  member: ["overview", "pipeline", "clients", "customers", "agenda"],
+  manager: ["agencies", "pipeline", "promotions", "clients", "customers", "agenda", "overview", "customize"],
+  leader: ["overview", "pipeline", "agencies", "promotions", "clients", "customers", "agenda", "customize"],
+  member: ["overview", "pipeline", "clients", "customers", "agenda", "customize"],
   independent: ["overview", "pipeline", "clients", "customers", "agenda", "team", "customize"],
 };
 const VIEW_ICON: Record<View, typeof Users> = {
@@ -198,6 +200,17 @@ export default function Home() {
   const branding = companyRole ? brandingQuery.data ?? null : null;
   setBrandLabels(branding?.roleLabels);
   useEffect(() => { applyBrandColors(branding ? { primary: branding.primaryColor, dark: branding.darkColor, accent: branding.accentColor } : null); }, [branding?.primaryColor, branding?.darkColor, branding?.accentColor, Boolean(branding)]);
+  // The opening animation shows the company logo next time.
+  useEffect(() => {
+    if (!orgQuery.isSuccess || (companyRole && !brandingQuery.isSuccess) || readOnlyMode) return;
+    cacheIntroLogo(branding?.logoDataUrl ?? null);
+  }, [orgQuery.isSuccess, brandingQuery.isSuccess, branding?.logoDataUrl, companyRole, readOnlyMode]);
+  const appearanceQuery = trpc.appearance.get.useQuery(undefined, { enabled: Boolean(auth.user), retry: false });
+  useEffect(() => {
+    if (!appearanceQuery.data) return;
+    applyAppearance(appearanceQuery.data);
+    if (!readOnlyMode) cacheAppearance(appearanceQuery.data);
+  }, [appearanceQuery.data, readOnlyMode]);
   const notificationsQuery = trpc.features.notifications.useQuery(undefined, { enabled: Boolean(auth.user), retry: false, refetchInterval: 60_000 });
   const promotionsQuery = trpc.features.promotions.useQuery(undefined, { enabled: Boolean(auth.user) && Boolean(companyRole) && companyRole !== "member", retry: false });
   const pendingPromotions = (promotionsQuery.data ?? []).filter((item) => item.canDecide).length;
@@ -615,7 +628,7 @@ export default function Home() {
     agenda: <>Próximos <em>contatos.</em></>,
     agencies: companyRole === "leader" ? <>Sua <em>equipe.</em></> : <>{companyRole === "admin" ? "Suas" : "Sua"} <em>{companyRole === "admin" ? "agências." : "agência."}</em></>,
     promotions: <>Promoções e <em>autorizações.</em></>,
-    customize: companyRole ? <>Do jeito da <em>sua empresa.</em></> : <>Do <em>seu jeito.</em></>,
+    customize: companyRole === "admin" ? <>Do jeito da <em>sua empresa.</em></> : <>Do <em>seu jeito.</em></>,
     bugs: <>Relatos de <em>erro.</em></>,
     team: <>Sua <em>empresa.</em></>,
     admin: <>Todos os <em>usuários.</em></>,
@@ -628,7 +641,7 @@ export default function Home() {
     agenda: "Saiba para quem ligar hoje, recupere os retornos atrasados e organize os próximos 7, 15 ou 30 dias.",
     agencies: companyRole === "admin" ? "Clique numa agência para ver o rendimento dela, das equipes e de cada funcionário." : companyRole === "manager" ? "Rendimento da sua agência, das equipes e de cada funcionário. Acompanhe os atendimentos no Pipeline da agência." : "Rendimento da sua equipe e de cada pessoa. Peça promoções por aqui.",
     promotions: "Pedidos de promoção: o líder pede, o gerente aprova e a administração dá a palavra final.",
-    customize: companyRole ? "Produtos e pipelines, vocabulário, nome, logo, cores, perfis e cargos da sua empresa." : "Escolha o pipeline com que você trabalha e as palavras do seu negócio.",
+    customize: companyRole === "admin" ? "A sua aparência do app e, para a empresa: produtos e pipelines, vocabulário, nome, logo, cores, perfis e cargos." : companyRole ? "Escolha o layout, claro ou escuro, e o papel de parede do seu VALORA." : "A aparência do app, o pipeline com que você trabalha e as palavras do seu negócio.",
     bugs: "Problemas e sugestões enviados pelas pessoas que usam o app.",
     team: "Trabalhe sozinho ou com sua equipe: agências, equipes, perfis e convites.",
     admin: "Contas de todas as empresas e de quem trabalha de forma independente.",
@@ -722,6 +735,7 @@ export default function Home() {
 
           {view === "promotions" && (companyRole === "admin" || companyRole === "manager" || companyRole === "leader") && <PromotionsPanel role={companyRole} />}
 
+          {view === "customize" && <AppearanceSettings readOnly={readOnlyMode} />}
           {view === "customize" && companyRole === "admin" && <CustomizePanel agencies={orgQuery.data && "agencies" in orgQuery.data ? orgQuery.data.agencies ?? [] : []} />}
           {view === "customize" && !companyRole && <PersonalCustomizePanel />}
 

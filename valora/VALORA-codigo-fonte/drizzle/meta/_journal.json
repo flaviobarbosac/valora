@@ -8,6 +8,13 @@
       "when": 1793647456511,
       "tag": "0000_postgres_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797292985233,
+      "tag": "0001_aparencia",
+      "breakpoints": true
     }
   ]
 }

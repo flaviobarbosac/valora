@@ -3,6 +3,7 @@ import {
   agencies, clientRecords, companyProducts, companySettings, customers, userProfiles, userSettings, users,
   type CompanyMember, type CompanyProduct,
 } from "../drizzle/schema";
+import { normalizeAppearance, type Appearance } from "@shared/appearance";
 import { normalizePrefs, parseProductConfig, templateByKey, type ProductConfig, type WorkspacePrefs } from "@shared/pipeline";
 import { getDb } from "./db";
 import { getMembership } from "./orgDb";
@@ -134,6 +135,20 @@ export async function savePrefs(space: Workspace, prefs: WorkspacePrefs) {
   const value = JSON.stringify(prefs);
   if (space.kind === "company") await conn.insert(companySettings).values({ companyId: space.companyId, prefs: value }).onConflictDoUpdate({ target: companySettings.companyId, set: { prefs: value } });
   else await conn.insert(userSettings).values({ ownerOpenId: space.ownerOpenId, prefs: value }).onConflictDoUpdate({ target: userSettings.ownerOpenId, set: { prefs: value } });
+}
+
+export async function getAppearance(openId: string): Promise<Appearance> {
+  const raw = (await (await db()).select({ appearance: userSettings.appearance }).from(userSettings).where(eq(userSettings.ownerOpenId, openId)).limit(1))[0]?.appearance;
+  try {
+    return normalizeAppearance(raw ? JSON.parse(raw) : {});
+  } catch {
+    return normalizeAppearance({});
+  }
+}
+
+export async function saveAppearance(openId: string, appearance: Appearance) {
+  const value = JSON.stringify(appearance);
+  await (await db()).insert(userSettings).values({ ownerOpenId: openId, appearance: value }).onConflictDoUpdate({ target: userSettings.ownerOpenId, set: { appearance: value } });
 }
 
 // ---------- Clientes cadastrados ----------

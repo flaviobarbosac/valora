@@ -3,6 +3,7 @@ import {
   DEFAULT_TEMPLATE_KEY, PIPELINE_TEMPLATES, cleanCustomValues, parseCustomValues, prefsSchema, productConfigProblem, productConfigSchema,
   templateByKey, type ProductConfig,
 } from "@shared/pipeline";
+import { appearanceSchema } from "@shared/appearance";
 import * as org from "./orgDb";
 import * as ws from "./workspaceDb";
 import { fail } from "./orgRouter";
@@ -48,6 +49,14 @@ async function customerValues(openId: string, input: z.infer<typeof customerInpu
   const { customFields: _ignored, ...base } = input;
   return { ...base, customFields: JSON.stringify(values) };
 }
+
+export const appearanceRouter = router({
+  get: protectedProcedure.query(({ ctx }) => ws.getAppearance(ctx.user.openId)),
+  save: protectedProcedure.input(appearanceSchema).mutation(async ({ ctx, input }) => {
+    await ws.saveAppearance(ctx.user.openId, input);
+    return input;
+  }),
+});
 
 export const workspaceRouter = router({
   /**
