@@ -18,6 +18,7 @@ O VALORA roda na mesma EC2 e no mesmo RDS do Clampfy, **sem alterar nada do Clam
 - `remote-deploy.sh`: roda na EC2: gera o `.env` a partir do segredo, aplica migrações (`server/scripts/migrar.ts`) e sobe os containers.
 - `docker-compose.yml`: containers `valora-app` e `valora-tunnel`.
 - `set-tunnel-token.ps1`: grava o token do Cloudflare Tunnel no segredo e publica.
+- `set-smtp.ps1`: copia o SMTP (Brevo) do `.env` local para o segredo e publica. Sem ele, o site não manda os códigos de confirmação, de "Esqueci minha senha" nem os convites.
 
 ## Publicar uma nova versão
 

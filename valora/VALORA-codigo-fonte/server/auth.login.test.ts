@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   setUserPassword: vi.fn(),
   deleteUserAndData: vi.fn(),
   setEmailCode: vi.fn(),
+  markEmailVerified: vi.fn(),
 }));
 
 vi.mock("./db", () => mocks);
@@ -108,6 +109,7 @@ describe("auth.login", () => {
   });
 
   it("asks for the e-mail code instead of signing in an unconfirmed account", async () => {
+    vi.stubEnv("REQUIRE_EMAIL_VERIFICATION", "true");
     orgMocks.getUserByEmail.mockResolvedValue(user({ emailVerifiedAt: null }));
     const { ctx, cookies } = context();
     await expect(appRouter.createCaller(ctx).auth.login({ email: "maria@banco.com", password: "Senha1234" })).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
@@ -115,6 +117,15 @@ describe("auth.login", () => {
     expect(cookies).toHaveLength(0);
     // A wrong password never reveals that the account is unconfirmed.
     await expect(appRouter.createCaller(ctx).auth.login({ email: "maria@banco.com", password: "errada123" })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("signs in an unconfirmed account while the e-mail code is turned off", async () => {
+    orgMocks.getUserByEmail.mockResolvedValue(user({ emailVerifiedAt: null }));
+    const { ctx, cookies } = context();
+    await expect(appRouter.createCaller(ctx).auth.login({ email: "maria@banco.com", password: "Senha1234" })).resolves.toMatchObject({ email: "maria@banco.com" });
+    expect(mocks.markEmailVerified).toHaveBeenCalledWith("user-7");
+    expect(mocks.setEmailCode).not.toHaveBeenCalled();
+    expect(cookies).toHaveLength(1);
   });
 
   it("refuses deactivated users", async () => {
