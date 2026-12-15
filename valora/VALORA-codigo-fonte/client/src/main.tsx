@@ -9,8 +9,14 @@ import { VIEW_AS_HEADER, getViewAs } from "./lib/viewAs";
 import { installErrorLog } from "./lib/errorLog";
 
 installErrorLog();
+import "./themes-palette.css";
 import "./index.css";
 import "./styles-workspace.css";
+import "./themes.css";
+import { applyAppearance, cachedAppearance } from "./lib/appearance";
+
+// The last look used in this browser, before anything loads (the account's comes later).
+applyAppearance(cachedAppearance());
 
 const queryClient = new QueryClient();
 

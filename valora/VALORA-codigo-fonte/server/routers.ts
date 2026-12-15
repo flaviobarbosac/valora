@@ -27,7 +27,7 @@ import * as org from "./orgDb";
 import { checkInviteToken, joinWithInvite, organizationRouter, superAdminRouter } from "./orgRouter";
 import { featuresRouter } from "./featuresRouter";
 import * as ws from "./workspaceDb";
-import { customersRouter, workspaceRouter } from "./workspaceRouter";
+import { appearanceRouter, customersRouter, workspaceRouter } from "./workspaceRouter";
 import { latestRatings, noteCounts } from "./featuresDb";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { EMAIL_CODE_MAX_ATTEMPTS, EMAIL_CODE_VALID_MINUTES, emailCodeExpiry, emailCodeMatches, emailCodeRecentlySent, hashEmailCode, newEmailCode, type EmailCodePurpose } from "./_core/emailCode";
@@ -420,6 +420,7 @@ export const appRouter = router({
       }),
   }),
   workspace: workspaceRouter,
+  appearance: appearanceRouter,
   customers: customersRouter,
   goals: router({
     get: protectedProcedure.query(({ ctx }) => getOwnerGoals(ctx.user.openId)),
