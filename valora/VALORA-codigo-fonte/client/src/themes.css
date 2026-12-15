@@ -147,6 +147,12 @@
 .intro-stage { position: relative; display: grid; width: 168px; height: 168px; place-items: center; }
 .intro-ring { position: absolute; inset: 0; animation: intro-spin 1.1s linear infinite; }
 .intro-ring circle { fill: none; stroke-linecap: round; }
+.intro-ring .intro-ring-track { stroke: rgba(255, 255, 255, .08); }
+/* Dark logos have no background of their own here, so the screen turns light. */
+.intro-splash.light { background: radial-gradient(800px 500px at 50% 40%, #ffffff, transparent 70%), linear-gradient(160deg, #eaf1f9, #d9e4f1); }
+.intro-splash.light .intro-ring-track { stroke: rgba(19, 49, 92, .1); }
+.intro-splash.light .intro-bar { background: rgba(19, 49, 92, .1); }
+.intro-splash.light .intro-caption { color: #4d6583; }
 .intro-splash.leaving .intro-ring { opacity: 0; transition: opacity .2s ease; }
 .intro-logo {
   position: relative; display: grid; width: 96px; height: 96px; place-items: center;

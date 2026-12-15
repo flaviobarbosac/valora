@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cachedAppearance, cachedIntroLogo } from "@/lib/appearance";
+import { cutOutLogo } from "@/lib/logoBackground";
 
 const VALORA_SYMBOL = "/assets/valora-symbol-final.png";
 const MIN_LOADING_MS = 1500;
@@ -30,7 +31,17 @@ export default function IntroSplash() {
   const [phase, setPhase] = useState<"loading" | "grow" | "flying" | "done">(active ? "loading" : "done");
   const [progress, setProgress] = useState(0.08);
   const logoRef = useRef<HTMLDivElement>(null);
-  const [logo] = useState(() => cachedIntroLogo() || VALORA_SYMBOL);
+  const [logo, setLogo] = useState<{ src: string; dark: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const companyLogo = cachedIntroLogo();
+    // The VALORA symbol is already transparent and made for the dark screen.
+    if (!companyLogo) { setLogo({ src: VALORA_SYMBOL, dark: false }); return; }
+    let cancelled = false;
+    void cutOutLogo(companyLogo).then((result) => { if (!cancelled) setLogo(result); });
+    return () => { cancelled = true; };
+  }, [active]);
 
   useEffect(() => {
     if (!active) return;
@@ -81,7 +92,7 @@ export default function IntroSplash() {
   const radius = 76;
   const circumference = 2 * Math.PI * radius;
   return (
-    <div className={`intro-splash ${phase === "flying" ? "flying leaving" : phase === "grow" ? "flying" : ""}`} role="status" aria-label="Abrindo o VALORA">
+    <div className={`intro-splash ${phase === "flying" ? "flying leaving" : phase === "grow" ? "flying" : ""} ${logo?.dark ? "light" : ""}`} role="status" aria-label="Abrindo o VALORA">
       <div className="intro-bar"><span style={{ height: `${progress * 100}%` }} /></div>
       <div className="intro-stage">
         <svg className="intro-ring" viewBox="0 0 168 168" aria-hidden="true">
@@ -91,10 +102,10 @@ export default function IntroSplash() {
               <stop offset="1" stopColor="#2f7fe0" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <circle cx="84" cy="84" r={radius} stroke="rgba(255,255,255,.08)" strokeWidth="3" />
+          <circle cx="84" cy="84" r={radius} className="intro-ring-track" strokeWidth="3" />
           <circle cx="84" cy="84" r={radius} stroke="url(#intro-ring-gradient)" strokeWidth="4" strokeDasharray={`${circumference * 0.38} ${circumference}`} />
         </svg>
-        <div className="intro-logo" ref={logoRef}><img src={logo} alt="" /></div>
+        <div className="intro-logo" ref={logoRef}>{logo && <img src={logo.src} alt="" />}</div>
       </div>
       <div className="intro-caption">CARREGANDO</div>
     </div>
