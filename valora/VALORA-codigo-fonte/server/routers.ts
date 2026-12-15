@@ -30,6 +30,7 @@ import * as ws from "./workspaceDb";
 import { appearanceRouter, customersRouter, workspaceRouter } from "./workspaceRouter";
 import { latestRatings, noteCounts } from "./featuresDb";
 import { getSessionCookieOptions } from "./_core/cookies";
+import { ENV } from "./_core/env";
 import { EMAIL_CODE_MAX_ATTEMPTS, EMAIL_CODE_VALID_MINUTES, emailCodeExpiry, emailCodeMatches, emailCodeRecentlySent, hashEmailCode, newEmailCode, type EmailCodePurpose } from "./_core/emailCode";
 import { isMailConfigured, sendVerificationEmail } from "./_core/mailer";
 import { isValidImageDataUrl } from "./_core/images";
@@ -217,7 +218,9 @@ export const appRouter = router({
       }
 
       clearLoginFailures(ip, account);
-      if (!user.emailVerifiedAt) {
+      // Accounts created while the code was required can sign in once it is turned off.
+      if (!user.emailVerifiedAt && !ENV.requireEmailVerification) await markEmailVerified(user.openId);
+      else if (!user.emailVerifiedAt) {
         // The password was right, so it is safe to say what is missing.
         await sendEmailCode(user);
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Confirme seu e-mail para entrar. Enviamos um código de 6 dígitos para ele." });
@@ -247,7 +250,7 @@ export const appRouter = router({
 
       const openId = nanoid();
       // An invitation link was delivered to this address, so it already proves the e-mail.
-      const emailVerified = Boolean(input.inviteToken);
+      const emailVerified = Boolean(input.inviteToken) || !ENV.requireEmailVerification;
       await createUser({ openId, agencyCode: null, username: null, email, name: input.name, role: "user", passwordHash: await hashPassword(input.password), emailVerified });
       const user = await org.getUserByEmail(email);
       if (!user) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Não foi possível criar a conta." });

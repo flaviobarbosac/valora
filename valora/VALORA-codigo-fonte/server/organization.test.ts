@@ -76,6 +76,7 @@ const validInvite = (overrides = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
   vi.stubEnv("JWT_SECRET", "unit-test-secret-with-at-least-32-characters");
   resetLoginRateLimit();
   org.getInvitationContext.mockResolvedValue({ companyName: "Banco X", agencyName: "Centro", teamName: "Equipe A", inviterName: "Ana", inviterAgencyCode: "001" });
@@ -223,7 +224,18 @@ describe("sign-up", () => {
     return { cookie, caller: appRouter.createCaller({ req: { ip: "10.0.0.9", secure: false, headers: {} } as never, res: { cookie, clearCookie: vi.fn() } as never, user: null }) };
   };
 
+  it("signs in right away, with the e-mail taken as confirmed, while the code is turned off", async () => {
+    org.getUserByEmail.mockResolvedValueOnce(undefined).mockResolvedValueOnce(pending({ emailVerifiedAt: new Date() }));
+    const { caller, cookie } = signedInCaller();
+    const result = await caller.auth.signup(form);
+    expect(result).toMatchObject({ status: "signed_in" });
+    expect(db.createUser).toHaveBeenCalledWith(expect.objectContaining({ email: "novo@banco.com", emailVerified: true }));
+    expect(mail.sendVerificationEmail).not.toHaveBeenCalled();
+    expect(cookie).toHaveBeenCalled();
+  });
+
   it("creates an unconfirmed account and e-mails a code instead of signing in", async () => {
+    vi.stubEnv("REQUIRE_EMAIL_VERIFICATION", "true");
     org.getUserByEmail.mockResolvedValueOnce(undefined).mockResolvedValueOnce(pending());
     const { caller, cookie } = signedInCaller();
     const result = await caller.auth.signup(form);
@@ -236,6 +248,7 @@ describe("sign-up", () => {
   });
 
   it("signs in only with the right code, and locks the code after too many wrong guesses", async () => {
+    vi.stubEnv("REQUIRE_EMAIL_VERIFICATION", "true");
     org.getUserByEmail.mockResolvedValueOnce(undefined).mockResolvedValueOnce(pending());
     await callerFor(null).auth.signup(form);
     const code = mail.sendVerificationEmail.mock.calls[0][0].code;
@@ -340,6 +353,7 @@ describe("esqueci minha senha", () => {
   });
 
   it("a sign-up code cannot be used to reset the password", async () => {
+    vi.stubEnv("REQUIRE_EMAIL_VERIFICATION", "true");
     org.getUserByEmail.mockResolvedValueOnce(undefined).mockResolvedValueOnce(account({ emailVerifiedAt: null }));
     await callerFor(null).auth.signup({ name: "Ana", email: "ana@banco.com", password: "Senha1234" });
     const { code, stored } = codeSent();

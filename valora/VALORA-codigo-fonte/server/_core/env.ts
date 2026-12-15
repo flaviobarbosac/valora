@@ -19,6 +19,11 @@ export const ENV = {
   get smtpUser() { return process.env.SMTP_USER ?? ""; },
   get smtpPass() { return process.env.SMTP_PASS ?? ""; },
   get smtpFrom() { return process.env.SMTP_FROM || process.env.SMTP_USER || ""; },
+  /**
+   * New accounts must confirm the e-mail with a 6-digit code. Off while the app is in
+   * tests and demonstrations; set REQUIRE_EMAIL_VERIFICATION=true to turn it back on.
+   */
+  get requireEmailVerification() { return process.env.REQUIRE_EMAIL_VERIFICATION === "true"; },
 };
 
 export const MIN_SESSION_SECRET_LENGTH = 32;
